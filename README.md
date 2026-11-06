@@ -43,12 +43,11 @@ messages = [
     }
 ]
 inputs = vlm.prepare(messages)
-sequences = vlm.generate(inputs, max_new_tokens=16, do_sample=False)
-new_tokens = sequences[:, inputs["input_ids"].shape[1] :]
-print(vlm.processor.batch_decode(new_tokens, skip_special_tokens=True)[0])
+result = vlm.generate_trace(inputs, decode_text=True, max_new_tokens=16, do_sample=False)
+print(result.texts[0])
 ```
 
-`generate()` returns token IDs, including the input prompt for this decoder-only model. The slice selects newly generated IDs; decoding converts them into text. It does not generate again.
+`generate_trace(..., decode_text=True)` generates once and decodes only the new tokens. The result provides `.texts`, `.generated_token_ids`, step records, and finish-reason estimates. Logits and hidden-state capture are off by default. `generate()` remains available for native token-ID output.
 
 Use `Image.open("image.jpg").convert("RGB")` for your own image. Set `local_files_only=True` when loading to require a cached checkpoint.
 

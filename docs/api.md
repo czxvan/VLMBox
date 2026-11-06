@@ -28,7 +28,7 @@ from vlmbox.utils import (
 | `.generate(inputs, **generation_kwargs)` | Native token IDs, or native generation output with `return_dict_in_generate=True`; text requires decoding |
 | `.capture(component, layers, positions="last")` | Context returning first-invocation activations, accessed as `capture[layer]` |
 | `.intervene(component, layer, operation, value=None, scale=1.0, positions="last", scope="every_forward")` | Temporary activation-edit context |
-| `.generate_trace(inputs, *, capture_logits=False, capture_hidden_states=False, hidden_state_layers=None, decode_text=False, **generation_kwargs)` | Structured generation with opt-in logits and selected block states |
+| `.generate_trace(inputs, *, capture_logits=False, capture_hidden_states=False, hidden_state_layers=None, decode_text=False, **generation_kwargs)` | Structured token IDs, optional decoded texts, and opt-in logits/block states |
 
 Properties: `.model`, `.processor`, `.adapter`, `.input_device`, `.model_id`, `.model_path`. `ModelAdapter` supplies `.layers`, `.layer(index)`, `.attention(index)`, and `.mlp(index)`.
 

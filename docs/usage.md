@@ -28,12 +28,14 @@ def conversation(image, prompt):
 
 messages = conversation(image, "Describe the image briefly.")
 inputs = vlm.prepare(messages)
-sequences = vlm.generate(inputs, max_new_tokens=16, do_sample=False)
-new_tokens = sequences[:, inputs["input_ids"].shape[1] :]
-print(vlm.processor.batch_decode(new_tokens, skip_special_tokens=True))
+result = vlm.generate_trace(inputs, decode_text=True, max_new_tokens=16, do_sample=False)
+print(result.texts)
+print(result.generated_token_ids.shape)
 ```
 
-`generate()` returns token IDs; for these decoder-only models, the sequences include the input prompt. Slice off that prefix and decode the new IDs to get text. Decoding converts IDs to strings; it does not run generation again. `generate_trace(..., decode_text=True)` instead provides a structured result with `.texts`.
+For decoded text, use `generate_trace(..., decode_text=True)`: it calls native generation once, removes the input prefix for decoding, and returns the new text in `.texts`. `.sequences` retains the full token IDs; `.generated_token_ids` selects the continuation. Logits and hidden states are not captured unless requested. The result also includes step records and finish-reason estimates.
+
+`generate()` returns the native token IDs or native generation output. With the same deterministic generation settings, its sequences match `generate_trace().sequences`; the return types differ. Trace generation currently supports decoder-only models.
 
 `from_pretrained` accepts a ModelScope ID. Use `local_files_only=True` for cached models. To supply your own loaded model and processor, use `VLM(model, processor)`; unsupported decoder layouts can provide `adapter=`.
 
@@ -42,9 +44,8 @@ Batch complete conversations, rather than individual messages:
 ```python
 batch = [messages, conversation(image, "Name the dominant color.")]
 batch_inputs = vlm.prepare(batch)
-batch_tokens = vlm.generate(batch_inputs, max_new_tokens=8, do_sample=False)
-answers = batch_tokens[:, batch_inputs["input_ids"].shape[1] :]
-print(vlm.processor.batch_decode(answers, skip_special_tokens=True))
+batch_result = vlm.generate_trace(batch_inputs, decode_text=True, max_new_tokens=8, do_sample=False)
+print(batch_result.texts)  # One string per returned sequence
 ```
 
 Both preparation paths use left padding. Pass model-specific template variables with `chat_template_kwargs={"enable_thinking": False}` when supported by the model. A conversation already containing assistant target text uses `add_generation_prompt=False`; continuing an assistant prefix additionally uses `chat_template_kwargs={"continue_final_message": True}`.

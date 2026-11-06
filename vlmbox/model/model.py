@@ -317,6 +317,7 @@ class VLM:
 
         Decoder-only sequences include the input prompt. Decode the generated
         suffix with the processor to obtain text; generation does not decode it.
+        Use generate_trace(decode_text=True) for a result with decoded texts.
         """
         if not isinstance(inputs, Mapping):
             raise TypeError("inputs must be a mapping returned by VLM.prepare() or the processor")
