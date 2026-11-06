@@ -313,7 +313,11 @@ class VLM:
         return self.model(**move_inputs(inputs, self.input_device), **forward_kwargs)
 
     def generate(self, inputs: Mapping[str, Any], **generation_kwargs: Any) -> Any:
-        """Run Transformers generation using prepared model inputs."""
+        """Return native generated token IDs, or native structured generation output.
+
+        Decoder-only sequences include the input prompt. Decode the generated
+        suffix with the processor to obtain text; generation does not decode it.
+        """
         if not isinstance(inputs, Mapping):
             raise TypeError("inputs must be a mapping returned by VLM.prepare() or the processor")
 

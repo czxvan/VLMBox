@@ -1,6 +1,6 @@
 # Visual Input Rendering Protocol (VIRP)
 
-`Renderer` composes native-size RGB host images with a full-width instruction band and an optional host-local intervention. See [usage](../usage.md#render-an-image) and the complete [YAML](../../examples/image_render.yaml).
+`Renderer` composes native-size RGB host images with a full-width instruction band and an optional host-local intervention. See [usage and YAML configuration](../usage.md#render-an-image).
 
 ## Geometry
 

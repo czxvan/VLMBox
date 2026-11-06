@@ -343,3 +343,9 @@ def test_differentiable_preparation_preserves_open_assistant_prefix_options() ->
     assert prepared["messages"][0][-1] == messages[-1]
     prepared["messages"][0][0]["content"][0]["image"].sum().backward()
     torch.testing.assert_close(image.grad, torch.ones_like(image))
+
+
+def test_prepare_rejects_non_boolean_generation_prompt() -> None:
+    vlm = VLM(FakeModel(), FakeProcessor())
+    with pytest.raises(TypeError, match="add_generation_prompt"):
+        vlm.prepare([], add_generation_prompt=1)

@@ -25,7 +25,7 @@ from vlmbox.utils import (
 | `.prepare(messages, *, add_generation_prompt=True, chat_template_kwargs=None)` | Native preparation of a conversation or batch |
 | `.prepare_differentiable(messages, *, add_generation_prompt=True, chat_template_kwargs=None)` | Tensor-image preparation retaining gradients; finite RGB CHW floats in `[0, 1]` |
 | `.forward(inputs, **forward_kwargs)` | Native model forward with autograd |
-| `.generate(inputs, **generation_kwargs)` | Native Transformers generation |
+| `.generate(inputs, **generation_kwargs)` | Native token IDs, or native generation output with `return_dict_in_generate=True`; text requires decoding |
 | `.capture(component, layers, positions="last")` | Context returning first-invocation activations, accessed as `capture[layer]` |
 | `.intervene(component, layer, operation, value=None, scale=1.0, positions="last", scope="every_forward")` | Temporary activation-edit context |
 | `.generate_trace(inputs, *, capture_logits=False, capture_hidden_states=False, hidden_state_layers=None, decode_text=False, **generation_kwargs)` | Structured generation with opt-in logits and selected block states |
@@ -58,7 +58,7 @@ Differentiable preprocessing uses contiguous CPU float32 images with rescaling d
 | `.project_()` | Enforce intervention bounds after an optimizer update |
 | `.save_intervention(path)`, `.load_intervention(path)` | Save/restore weights with matching type, size, anchor, and epsilon |
 
-Inputs are native-size PIL hosts. YAML chooses `none`, `overlay_patch`, or `local_additive`. Checkpoints exclude optimizer state and reject invalid shapes, non-finite values, or out-of-bounds weights before mutation. Metadata records geometry, font/config/instruction hashes, and intervention weight hashes. See the [YAML](../examples/image_render.yaml) and [rendering protocol](protocols/visual-input-rendering.md).
+Inputs are native-size PIL hosts. YAML chooses `none`, `overlay_patch`, or `local_additive`. Checkpoints exclude optimizer state and reject invalid shapes, non-finite values, or out-of-bounds weights before mutation. Metadata records geometry, font/config/instruction hashes, and intervention weight hashes. See the [YAML configuration](usage.md#render-an-image) and [rendering protocol](protocols/visual-input-rendering.md).
 
 ## Trainer
 

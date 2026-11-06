@@ -48,6 +48,8 @@ new_tokens = sequences[:, inputs["input_ids"].shape[1] :]
 print(vlm.processor.batch_decode(new_tokens, skip_special_tokens=True)[0])
 ```
 
+`generate()` returns token IDs, including the input prompt for this decoder-only model. The slice selects newly generated IDs; decoding converts them into text. It does not generate again.
+
 Use `Image.open("image.jpg").convert("RGB")` for your own image. Set `local_files_only=True` when loading to require a cached checkpoint.
 
 ## Usage and reference
@@ -55,7 +57,7 @@ Use `Image.open("image.jpg").convert("RGB")` for your own image. Set `local_file
 - [Usage](https://github.com/czxvan/VLMBox/blob/main/docs/usage.md): batching, activations, traces, rendering, loss functions, training, and runnable experiments.
 - [API](https://github.com/czxvan/VLMBox/blob/main/docs/api.md): imports, signatures, and behavior contracts.
 - [Architecture](https://github.com/czxvan/VLMBox/blob/main/docs/architecture.md): the three core objects and package boundaries.
-- [Rendering protocol](https://github.com/czxvan/VLMBox/blob/main/docs/protocols/visual-input-rendering.md) and [YAML configuration](https://github.com/czxvan/VLMBox/blob/main/examples/image_render.yaml).
+- [Rendering protocol](https://github.com/czxvan/VLMBox/blob/main/docs/protocols/visual-input-rendering.md).
 
 Layer indices are **zero-based decoder blocks**. Captures and traces return direct block outputs before final model normalization.
 
