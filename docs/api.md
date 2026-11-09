@@ -86,7 +86,20 @@ Every training sample needs `image_instruction`. All samples must either provide
 
 ## LossFunction
 
-Import from `vlmbox.loss`. `LossFunction` is a structural callable protocol with positional signature `(outputs, inputs, samples) -> Tensor`. Arguments share batch order: native model results, prepared model inputs, and original samples. Return a finite scalar minimization loss connected to renderer parameters. Single-forward losses use `Trainer`; hooks or multiple forwards use a [custom loop](usage.md#custom-differentiable-loops).
+Import from `vlmbox.loss`. `LossFunction` is a structural callable protocol:
+
+```text
+(outputs: ModelOutput, inputs: BatchFeature, samples: Sequence[Sample], /) -> Tensor
+```
+
+These are native Transformers types, passed through without wrapping or filtering.
+`BatchFeature` may contain tensors and processor metadata; each model defines its
+keys and output fields. Arguments share batch order: model results, prepared model
+inputs, and original samples. `Trainer` requests `return_dict=True` and validates
+both argument types. Passing `return_dict=False` is rejected; `VLM.forward()`
+itself continues to return the caller-requested native output.
+
+Return a finite scalar minimization loss connected to renderer parameters. Single-forward losses use `Trainer`; hooks or multiple forwards use a [custom loop](usage.md#custom-differentiable-loops).
 
 ## Utilities
 

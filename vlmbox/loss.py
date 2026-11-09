@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from typing import Any, Protocol
+from collections.abc import Sequence
+from typing import Protocol
 
 from torch import Tensor
+from transformers.feature_extraction_utils import BatchFeature
+from transformers.utils import ModelOutput
 
 from vlmbox.sample import Sample
 
@@ -13,15 +15,17 @@ from vlmbox.sample import Sample
 class LossFunction(Protocol):
     """Compute a scalar minimization loss from one prepared model forward.
 
-    Inputs and samples share the output batch order. Inputs contain processed
-    tensors such as token IDs and attention masks; samples contain original
-    prompts and targets. Functions and callable objects satisfy this protocol.
+    Receive native Transformers ModelOutput and BatchFeature objects, without
+    wrapping or filtering their model-specific fields. Inputs and samples share
+    the output batch order. Inputs can contain tensors and processor metadata;
+    samples contain original prompts and targets. Ordinary functions and callable
+    objects satisfy this protocol.
     """
 
     def __call__(
         self,
-        outputs: Any,
-        inputs: Mapping[str, Any],
+        outputs: ModelOutput,
+        inputs: BatchFeature,
         samples: Sequence[Sample],
         /,
     ) -> Tensor:

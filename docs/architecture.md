@@ -55,7 +55,7 @@ flowchart LR
 - Temporary hooks use `ExitStack` for cleanup on success and failure. Native Transformers owns model execution and generation caches.
 - `Renderer` is an `nn.Module`; trainers and custom loops use the same parameters, differentiable forward, and bounded projection. Typography caches are bounded CPU data, independent of autograd graphs.
 - `Sample` is the shared PIL-image/prompt record in `vlmbox.sample`, independent of training.
-- `LossFunction` in `vlmbox.loss` defines the callable contract for one scalar loss after a prepared model forward. Concrete research losses belong to their projects.
+- `LossFunction` in `vlmbox.loss` receives native Transformers `ModelOutput`, `BatchFeature` and the original samples, and returns one scalar loss. Trainer enforces these argument types and `return_dict=True`. Concrete research losses belong to their projects.
 - `Trainer` owns model freezing/restoration and optimizer steps. `TrainStep` stays beside it as its update record; project-specific multi-forward objectives own their loops.
 - Shared algorithms have ordinary semantic names. Supported interfaces are documented and listed in `__all__`; implementation helpers do not expand root exports.
 

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 import torch
 from PIL import Image, ImageFont
 from torch import nn
+from transformers.feature_extraction_utils import BatchFeature
+from transformers.modeling_outputs import CausalLMOutputWithPast
+from transformers.utils import ModelOutput
 
 from vlmbox import Renderer
 from vlmbox.loss import LossFunction
@@ -186,10 +188,11 @@ class _FakeVLM:
                     if part.get("type") == "image":
                         images.append(part["image"])
         features = torch.stack([image.mean(dim=(-2, -1)) for image in images])
-        return {"images": features}
+        return BatchFeature({"images": features, "image_sizes": [(1, 1)] * len(images)})
 
-    def forward(self, inputs, **_kwargs):
-        return SimpleNamespace(logits=self.model(inputs["images"]))
+    def forward(self, inputs, **kwargs):
+        assert kwargs["return_dict"] is True
+        return CausalLMOutputWithPast(logits=self.model(inputs["images"]))
 
 
 def _loss(outputs, _inputs, _samples):
@@ -198,6 +201,9 @@ def _loss(outputs, _inputs, _samples):
 
 class _CallableLoss:
     def __call__(self, outputs, inputs, samples):
+        assert isinstance(outputs, ModelOutput)
+        assert isinstance(inputs, BatchFeature)
+        assert inputs["image_sizes"] == [(1, 1)] * len(samples)
         assert outputs.logits.shape[0] == inputs["images"].shape[0] == len(samples)
         return outputs.logits.square().mean()
 
@@ -439,3 +445,35 @@ def test_universal_patch_validates_host_and_position() -> None:
         Intervention("overlay_patch", (5, 2))(torch.zeros(3, 4, 5))
     with pytest.raises(ValueError, match="outside"):
         Intervention("overlay_patch", (2, 2), anchor=(4, 3))(torch.zeros(3, 4, 5))
+
+
+@pytest.mark.parametrize("invalid", ["return_dict", "inputs", "outputs"])
+def test_trainer_enforces_native_loss_arguments_and_restores_state(
+    tmp_path: Path, font_path: Path, monkeypatch, invalid: str
+) -> None:
+    renderer = Renderer.from_yaml(_write_config(tmp_path / "train.yaml", font_path))
+    vlm = _FakeVLM()
+    vlm.model.train()
+    vlm.model.projection.eval()
+    modes = [module.training for module in vlm.model.modules()]
+    requires_grad = [parameter.requires_grad for parameter in vlm.model.parameters()]
+    sample = Sample(Image.new("RGB", (40, 8)), "Answer.", image_instruction="Do the task.")
+    trainer = Trainer(vlm, renderer, _loss)
+    options = {}
+    if invalid == "return_dict":
+        options["return_dict"] = False
+        error, message = ValueError, "return_dict=True"
+    elif invalid == "inputs":
+        prepare = vlm.prepare_differentiable
+        monkeypatch.setattr(
+            vlm, "prepare_differentiable", lambda *args, **kwargs: dict(prepare(*args, **kwargs))
+        )
+        error, message = TypeError, "BatchFeature"
+    else:
+        monkeypatch.setattr(vlm, "forward", lambda *args, **kwargs: (torch.ones(1),))
+        error, message = TypeError, "ModelOutput"
+    with pytest.raises(error, match=message):
+        trainer.fit([sample], max_steps=1, forward_kwargs=options)
+    assert [module.training for module in vlm.model.modules()] == modes
+    assert [parameter.requires_grad for parameter in vlm.model.parameters()] == requires_grad
+    assert all(parameter.grad is None for parameter in renderer.parameters())

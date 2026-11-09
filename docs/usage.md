@@ -158,7 +158,7 @@ print(history[-1])  # TrainStep(step, loss, gradient_norm)
 renderer.save_intervention("intervention.pt")
 ```
 
-The `vlmbox.loss.LossFunction` contract receives `(outputs, inputs, samples)` in the same batch order and returns one finite scalar Tensor to minimize. Ordinary functions and callable objects work without inheritance. `inputs` contains processed token IDs/masks; `samples` contains original prompts and targets. `Trainer` freezes the VLM, optimizes renderer parameters, projects their bounds, and restores model parameter flags and training modes even on failure.
+The `vlmbox.loss.LossFunction` contract receives `(outputs, inputs, samples)` in the same batch order and returns one finite scalar Tensor to minimize. Ordinary functions and callable objects work without inheritance. `outputs` is a native Transformers `ModelOutput`; `inputs` is a native `BatchFeature` containing processed tensors and any processor metadata; `samples` contains original prompts and targets. `Trainer` freezes the VLM, optimizes renderer parameters, projects their bounds, and restores model parameter flags and training modes even on failure.
 
 Reuse weights with a compatible YAML configuration:
 

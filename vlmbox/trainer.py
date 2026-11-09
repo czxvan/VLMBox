@@ -10,6 +10,8 @@ from typing import Any
 import torch
 from torch import Tensor
 from torch.optim import Optimizer
+from transformers.feature_extraction_utils import BatchFeature
+from transformers.utils import ModelOutput
 
 from vlmbox.loss import LossFunction
 from vlmbox.model import VLM
@@ -104,8 +106,10 @@ class Trainer:
         add_generation_prompt = not next(iter(target_modes))
         parameters = tuple(self.renderer.parameters())
         device = parameters[0].device
-        options = {"use_cache": False}
+        options = {"use_cache": False, "return_dict": True}
         options.update(dict(forward_kwargs or {}))
+        if options["return_dict"] is not True:
+            raise ValueError("Trainer requires return_dict=True for the loss-function contract")
 
         generator = torch.Generator(device="cpu").manual_seed(seed)
         order = list(range(len(samples)))
@@ -163,8 +167,12 @@ class Trainer:
                     conversations,
                     add_generation_prompt=add_generation_prompt,
                 )
+                if not isinstance(inputs, BatchFeature):
+                    raise TypeError("Trainer preparation must return a Transformers BatchFeature")
                 self.optimizer.zero_grad(set_to_none=True)
                 outputs = self.vlm.forward(inputs, **options)
+                if not isinstance(outputs, ModelOutput):
+                    raise TypeError("Trainer forward must return a Transformers ModelOutput")
                 loss_value = self.loss_function(outputs, inputs, batch)
                 if not isinstance(loss_value, Tensor):
                     raise TypeError("loss_function must return a torch.Tensor")
