@@ -5,12 +5,13 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 
 import torch
 from torch import Tensor
 from torch.optim import Optimizer
 
+from vlmbox.loss import LossFunction
 from vlmbox.model import VLM
 from vlmbox.renderer import Renderer
 from vlmbox.sample import Sample
@@ -23,25 +24,6 @@ class TrainStep:
     step: int
     loss: float
     gradient_norm: float
-
-
-class LossFunction(Protocol):
-    """Compute a scalar minimization loss from one prepared model forward.
-
-    Inputs and samples share the output batch order. Inputs contain processed
-    tensors such as token IDs and attention masks; samples contain original
-    prompts and targets. Functions and callable objects satisfy this protocol.
-    """
-
-    def __call__(
-        self,
-        outputs: Any,
-        inputs: Mapping[str, Any],
-        samples: Sequence[Sample],
-        /,
-    ) -> Tensor:
-        """Return a finite scalar Tensor connected to the intervention parameters."""
-        ...
 
 
 class Trainer:
@@ -232,4 +214,4 @@ class Trainer:
         return tuple(history)
 
 
-__all__ = ["Trainer", "TrainStep", "LossFunction"]
+__all__ = ["Trainer", "TrainStep"]

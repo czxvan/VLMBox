@@ -9,9 +9,10 @@ from PIL import Image, ImageFont
 from torch import nn
 
 from vlmbox import Renderer
+from vlmbox.loss import LossFunction
 from vlmbox.renderer.intervention import Intervention
 from vlmbox.sample import Sample
-from vlmbox.trainer import LossFunction, Trainer
+from vlmbox.trainer import Trainer
 
 
 @pytest.fixture

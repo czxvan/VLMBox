@@ -5,7 +5,8 @@ For complete workflows, see [usage](usage.md). The package root exports `VLM`, `
 ```python
 from vlmbox import VLM, Renderer, set_seed
 from vlmbox.sample import Sample
-from vlmbox.trainer import Trainer, TrainStep, LossFunction
+from vlmbox.loss import LossFunction
+from vlmbox.trainer import Trainer, TrainStep
 from vlmbox.model.adapter import ModelAdapter, TransformersAdapter
 from vlmbox.model.generation import GenerationTrace, GenerationStep, GenerationTraceError
 from vlmbox.utils import (
@@ -83,7 +84,9 @@ trainer.fit(samples, *, max_steps, batch_size=1, shuffle=True,
 
 Every training sample needs `image_instruction`. All samples must either provide `target` text or omit it; provided targets disable the generation prompt. `fit()` cycles through samples for exactly `max_steps` updates, freezes the model, and restores every original parameter flag and submodule training mode on success or failure. `TrainStep` stores `step`, scalar `loss`, and `gradient_norm`.
 
-`LossFunction` is a structural callable protocol with positional signature `(outputs, inputs, samples) -> Tensor`. Arguments share batch order: native model results, prepared model inputs, and original samples. Return a finite scalar minimization loss connected to renderer parameters. Single-forward losses use `Trainer`; hooks or multiple forwards use a [custom loop](usage.md#custom-differentiable-loops).
+## LossFunction
+
+Import from `vlmbox.loss`. `LossFunction` is a structural callable protocol with positional signature `(outputs, inputs, samples) -> Tensor`. Arguments share batch order: native model results, prepared model inputs, and original samples. Return a finite scalar minimization loss connected to renderer parameters. Single-forward losses use `Trainer`; hooks or multiple forwards use a [custom loop](usage.md#custom-differentiable-loops).
 
 ## Utilities
 
