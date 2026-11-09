@@ -133,7 +133,8 @@ This minimal objective encourages the **first token** of `red` at the next respo
 
 ```python
 import torch.nn.functional as F
-from vlmbox.trainer import Sample, Trainer
+from vlmbox.sample import Sample
+from vlmbox.trainer import Trainer
 
 target_id = vlm.processor.tokenizer.encode("red", add_special_tokens=False)[0]
 

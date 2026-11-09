@@ -10,7 +10,8 @@ import torch.nn.functional as F
 from PIL import Image, ImageFont
 
 from vlmbox import VLM, Renderer
-from vlmbox.trainer import Sample, Trainer
+from vlmbox.sample import Sample
+from vlmbox.trainer import Trainer
 
 MODEL_IDS = (
     "Qwen/Qwen2.5-VL-3B-Instruct",

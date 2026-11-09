@@ -4,7 +4,8 @@ For complete workflows, see [usage](usage.md). The package root exports `VLM`, `
 
 ```python
 from vlmbox import VLM, Renderer, set_seed
-from vlmbox.trainer import Sample, Trainer, TrainStep, LossFunction
+from vlmbox.sample import Sample
+from vlmbox.trainer import Trainer, TrainStep, LossFunction
 from vlmbox.model.adapter import ModelAdapter, TransformersAdapter
 from vlmbox.model.generation import GenerationTrace, GenerationStep, GenerationTraceError
 from vlmbox.utils import (
@@ -60,10 +61,20 @@ Differentiable preprocessing uses contiguous CPU float32 images with rescaling d
 
 Inputs are native-size PIL hosts. YAML chooses `none`, `overlay_patch`, or `local_additive`. Checkpoints exclude optimizer state and reject invalid shapes, non-finite values, or out-of-bounds weights before mutation. Metadata records geometry, font/config/instruction hashes, and intervention weight hashes. See the [YAML configuration](usage.md#render-an-image) and [rendering protocol](protocols/visual-input-rendering.md).
 
-## Trainer
+## Sample
 
 ```text
 Sample(image, prompt, system_prompt=None, target=None, image_instruction=None)
+```
+
+Import from `vlmbox.sample`. This shared record holds a native-size PIL image and
+its prompt, with optional system prompt, target and in-image instruction. Data
+preparation, generation experiments and training can use the same type; dataset
+IDs, paths and split metadata belong to the research project.
+
+## Trainer
+
+```text
 Trainer(vlm, renderer, loss_function, *, learning_rate=1e-2,
         optimizer_cls=torch.optim.Adam, optimizer_kwargs=None)
 trainer.fit(samples, *, max_steps, batch_size=1, shuffle=True,
