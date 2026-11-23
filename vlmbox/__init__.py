@@ -6,4 +6,4 @@ from vlmbox.utils import set_seed
 
 __all__ = ["VLM", "Renderer", "set_seed"]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

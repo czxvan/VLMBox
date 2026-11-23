@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vlmbox"
-version = "0.3.0"
+version = "0.4.0"
 description = "A lightweight research toolbox for vision-language models."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,7 +29,7 @@ classifiers = [
 dependencies = [
     "torch>=2.14.1,<2.15",
     "torchvision>=0.29.1,<0.30",
-    "transformers>=5.22.1,<6",
+    "transformers==5.22.2",
     "modelscope>=1.40.2",
     "numpy>=1.24",
     "accelerate>=1.10",

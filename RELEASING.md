@@ -21,8 +21,8 @@ The workflow uses OIDC Trusted Publishing. Do not create or store long-lived PyP
 2. Create and push an annotated version tag, for example:
 
    ```bash
-   git tag -a v0.3.0 -m "VLMBox 0.3.0"
-   git push origin v0.3.0
+   git tag -a v0.4.0 -m "VLMBox 0.4.0"
+   git push origin v0.4.0
    ```
 
 3. The tag triggers the Publish workflow. It checks that the tag matches the project version, runs Ruff and unit tests, builds the wheel and source distribution, and validates the distributions with Twine.
@@ -40,6 +40,18 @@ The workflow uses OIDC Trusted Publishing. Do not create or store long-lived PyP
 - The PyPI Trusted Publisher must match owner `czxvan`, repository `VLMBox`, workflow `publish.yml`, and Environment `pypi`.
 - Keep the `pypi` GitHub Environment, but do not add required reviewers or wait timers; doing so would block automatic publishing.
 
+
+## 0.4.0
+
+- Add native VLMBox compatibility for legacy remote-code InternVLChat checkpoints,
+  including differentiable image preprocessing, generation, hidden-state capture,
+  and intervention under Transformers 5.x.
+- Pin Transformers to 5.22.2 so VLMBox and downstream projects use the same
+  tested runtime rather than a floating 5.x dependency.
+- Keep the public VLM.from_pretrained(model_id) API unchanged; legacy InternVL
+  compatibility is selected internally from checkpoint metadata.
+
+Upgrade an existing uv project with: uv add 'vlmbox==0.4.0'.
 
 ## 0.3.0
 
