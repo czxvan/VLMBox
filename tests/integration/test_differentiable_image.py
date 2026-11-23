@@ -16,10 +16,11 @@ from vlmbox.trainer import Trainer
 MODEL_IDS = (
     "Qwen/Qwen2.5-VL-3B-Instruct",
     "OpenGVLab/InternVL3_5-2B-HF",
+    "OpenGVLab/InternVL3_5-4B-Instruct",
     "HuggingFaceTB/SmolVLM-500M-Instruct",
 )
-IMAGE_SIZES = ((224, 224), (192, 320))
 
+IMAGE_SIZES = ((224, 224), (192, 320))
 pytestmark = [
     pytest.mark.gpu,
     pytest.mark.skipif(

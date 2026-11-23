@@ -10,6 +10,11 @@ from torch import nn
 
 from vlmbox.model import VLM
 from vlmbox.model.adapter import TransformersAdapter
+from vlmbox.model.internvl_chat import (
+    _enable_sdpa_vision_attention,
+    _target_ratio,
+    _tensor_patches,
+)
 
 
 class FakeLayer(nn.Module):
@@ -209,6 +214,63 @@ def test_from_pretrained_preserves_explicit_internvl_tying_flag(
     assert "config" not in auto_model.calls[0][1]
 
 
+def test_legacy_internvl_tensor_preprocessing_is_differentiable() -> None:
+    image = torch.rand(3, 320, 192, requires_grad=True)
+    patches = _tensor_patches(
+        image,
+        image_size=448,
+        min_num=1,
+        max_num=12,
+        use_thumbnail=True,
+    )
+
+    columns, rows = _target_ratio(
+        192,
+        320,
+        min_num=1,
+        max_num=12,
+        image_size=448,
+    )
+    expected_patches = columns * rows + int(columns * rows != 1)
+    assert patches.shape == (expected_patches, 3, 448, 448)
+    assert torch.isfinite(patches).all()
+
+    patches.square().mean().backward()
+    assert image.grad is not None
+    assert torch.isfinite(image.grad).all()
+    assert image.grad.abs().sum() > 0
+
+
+def test_legacy_internvl_enables_sdpa_for_naive_vision_attention() -> None:
+    class FakeAttention(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.use_flash_attn = False
+            self.embed_dim = 8
+            self.num_heads = 2
+            self.scale = (self.embed_dim // self.num_heads) ** -0.5
+            self.qkv = nn.Linear(8, 24)
+            self.qk_normalization = False
+            self.attn_drop = nn.Dropout(0.0)
+            self.proj = nn.Linear(8, 8)
+            self.proj_drop = nn.Dropout(0.0)
+
+        def forward(self, hidden_states):
+            raise AssertionError("naive attention should be replaced")
+
+    FakeAttention.__name__ = "InternAttention"
+    attention = FakeAttention()
+    model = types.SimpleNamespace(vision_model=nn.Sequential(attention))
+    assert _enable_sdpa_vision_attention(model) == 1
+
+    hidden = torch.rand(2, 7, 8, requires_grad=True)
+    output = attention(hidden)
+    assert output.shape == hidden.shape
+    output.sum().backward()
+    assert hidden.grad is not None
+    assert torch.isfinite(hidden.grad).all()
+
+
 def test_from_pretrained_can_require_a_local_cache(monkeypatch) -> None:
     downloaded, _auto_model, download_options = install_fake_dependencies(monkeypatch)
 
@@ -264,6 +326,15 @@ def test_prepare_and_generate_delegate_to_processor_and_model() -> None:
     result = vlm.generate({"input_ids": torch.tensor([[1, 2]])}, max_new_tokens=3)
     assert result["input_ids"].tolist() == [[1, 2]]
     assert result["max_new_tokens"] == 3
+
+
+def test_supports_logits_to_keep_reflects_native_forward_signature() -> None:
+    class LogitModel(FakeModel):
+        def forward(self, hidden, logits_to_keep=0):
+            return hidden
+
+    assert VLM(LogitModel(), FakeProcessor()).supports_logits_to_keep is True
+    assert VLM(FakeModel(), FakeProcessor()).supports_logits_to_keep is False
 
 
 def test_prepare_differentiable_preserves_gradient_and_uses_processor_kwargs() -> None:

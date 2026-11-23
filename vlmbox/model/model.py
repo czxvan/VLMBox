@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -112,40 +113,55 @@ class VLM:
                 "ModelScope is required to download checkpoints. Install VLMBox dependencies."
             ) from exc
 
-        try:
-            from transformers import AutoConfig, AutoModelForMultimodalLM, AutoProcessor
-        except ImportError as exc:
-            raise ImportError(
-                "Transformers 5.x with AutoModelForMultimodalLM is required."
-            ) from exc
-
-        model_path = str(snapshot_download(model_id.strip(), local_files_only=local_files_only))
-        processor = AutoProcessor.from_pretrained(
-            model_path,
-            trust_remote_code=True,
+        model_path = str(
+            snapshot_download(model_id.strip(), local_files_only=local_files_only)
         )
-        model_kwargs = {
-            "dtype": "auto",
-            "device_map": "auto",
-            "trust_remote_code": True,
-        }
-        # Some InternVL checkpoints omit the outer tying flag while their text
-        # config is untied. Preserve explicit values, correct only that omission.
+
         config_path = Path(model_path) / "config.json"
-        if config_path.is_file():
-            raw_config = json.loads(config_path.read_text(encoding="utf-8"))
+        raw_config = (
+            json.loads(config_path.read_text(encoding="utf-8"))
+            if config_path.is_file()
+            else {}
+        )
+        if raw_config.get("model_type") == "internvl_chat":
+            from .internvl_chat import load_internvl_chat
+
+            model, processor = load_internvl_chat(model_path)
+        else:
+            try:
+                from transformers import AutoConfig, AutoModelForMultimodalLM, AutoProcessor
+            except ImportError as exc:
+                raise ImportError(
+                    "Transformers 5.x with AutoModelForMultimodalLM is required."
+                ) from exc
+
+            processor = AutoProcessor.from_pretrained(
+                model_path,
+                trust_remote_code=True,
+            )
+            model_kwargs = {
+                "dtype": "auto",
+                "device_map": "auto",
+                "trust_remote_code": True,
+            }
+            # Some InternVL checkpoints omit the outer tying flag while their text
+            # config is untied. Preserve explicit values, correct only that omission.
             if (
                 raw_config.get("model_type") == "internvl"
                 and "tie_word_embeddings" not in raw_config
             ):
                 config = AutoConfig.from_pretrained(model_path, trust_remote_code=True)
                 if (
-                    getattr(getattr(config, "text_config", None), "tie_word_embeddings", None)
+                    getattr(
+                        getattr(config, "text_config", None),
+                        "tie_word_embeddings",
+                        None,
+                    )
                     is False
                 ):
                     config.tie_word_embeddings = False
                     model_kwargs["config"] = config
-        model = AutoModelForMultimodalLM.from_pretrained(model_path, **model_kwargs)
+            model = AutoModelForMultimodalLM.from_pretrained(model_path, **model_kwargs)
 
         model.eval()
         return cls(model, processor, model_id=model_id.strip(), model_path=model_path)
@@ -162,6 +178,18 @@ class VLM:
             raise RuntimeError(
                 "model has no parameters from which to infer an input device"
             ) from exc
+
+    @property
+    def supports_logits_to_keep(self) -> bool:
+        """Whether forward() can restrict output logits to trailing positions."""
+        from .internvl_chat import InternVLChatProcessor
+
+        if isinstance(self.processor, InternVLChatProcessor):
+            return True
+        try:
+            return "logits_to_keep" in inspect.signature(self.model.forward).parameters
+        except (TypeError, ValueError):
+            return False
 
     def capture(
         self,
@@ -305,13 +333,17 @@ class VLM:
     def forward(self, inputs: Mapping[str, Any], **forward_kwargs: Any) -> Any:
         """Run a normal autograd-enabled model forward pass on prepared inputs.
 
-        Unlike ``generate()``, this method does not enter inference mode or detach
+        Unlike generate(), this method does not enter inference mode or detach
         image tensors, so gradients can flow back to a universal image parameter.
         """
         if not isinstance(inputs, Mapping):
             raise TypeError("inputs must be a mapping returned by a VLM preparation method")
-        return self.model(**move_inputs(inputs, self.input_device), **forward_kwargs)
+        from .internvl_chat import InternVLChatProcessor, internvl_chat_forward
 
+        moved = move_inputs(inputs, self.input_device)
+        if isinstance(self.processor, InternVLChatProcessor):
+            return internvl_chat_forward(self.model, moved, **forward_kwargs)
+        return self.model(**moved, **forward_kwargs)
     def generate(self, inputs: Mapping[str, Any], **generation_kwargs: Any) -> Any:
         """Return native generated token IDs, or native structured generation output.
 
@@ -321,9 +353,17 @@ class VLM:
         """
         if not isinstance(inputs, Mapping):
             raise TypeError("inputs must be a mapping returned by VLM.prepare() or the processor")
+        from .internvl_chat import InternVLChatProcessor, internvl_chat_generate
 
-        return self.model.generate(**move_inputs(inputs, self.input_device), **generation_kwargs)
-
+        moved = move_inputs(inputs, self.input_device)
+        if isinstance(self.processor, InternVLChatProcessor):
+            return internvl_chat_generate(
+                self.model,
+                self.processor,
+                moved,
+                **generation_kwargs,
+            )
+        return self.model.generate(**moved, **generation_kwargs)
     def generate_trace(
         self,
         inputs: Mapping[str, Any],
